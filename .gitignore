@@ -1,0 +1,5 @@
+node_modules
+dist
+.DS_Store
+# private planning notes (local paths, feedback); see PROGRESS.md for the public version
+PLAN.md
