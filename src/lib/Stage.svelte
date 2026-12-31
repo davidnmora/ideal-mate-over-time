@@ -74,7 +74,7 @@
         y: mix(tip.y, 480, view.picsBig),
         r: mix(TIP_PICTURE, 290, view.picsBig),
         // At the tips a picture belongs to a line in play; on the opening card it always shows.
-        opacity: view.picsShown * Math.max(focus, view.picsBig),
+        opacity: view.picsShown * Math.max(focus * view.lines, view.picsBig),
       };
 
       // Step over a guess line that runs out from under this label.
@@ -131,7 +131,7 @@
 
     <!-- lines -->
     {#each lines as { focus: f, ...line } (line.trait.name)}
-      <g>
+      <g opacity={view.lines}>
         <g opacity={mix(0.2, 1, f)}>
           <polyline class="line" points={line.path} stroke-width={mix(4, 13, f)} stroke="#a9a9b4" opacity={1 - f} />
           <polyline class="line" points={line.path} stroke-width={mix(4, 13, f)} stroke={line.trait.color} opacity={f} />

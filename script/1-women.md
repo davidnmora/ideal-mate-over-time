@@ -2,7 +2,7 @@
 
 ## Hook
 - who: women
-- play to: 2008
+- play to: 1939
 - pictures: big
 
 **Chastity**: could it be far more important for getting a lover than your **Good Looks**?
@@ -14,12 +14,10 @@
 
 Sometimes. Let me explain. Hi. Caressing my body is a chart of what American men and women most want in a lover...
 
-## Back to 1939
-- play to: 1939
+## Starting with women
 - focus: none
-- seconds: 4
 
-...tracked over (yes) 69 years, from the 2000s all the way back to 1939.
+...tracked over (yes) 69 years, from 1939 all the way to the 2000s.
 
 So how much has the ideal lover really changed? Let's find out, starting with women.
 
