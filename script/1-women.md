@@ -187,4 +187,6 @@ last.
 
 But don't get cocky, hot people: **Good Looks** still only makes it to number 12. Be a grown-up, show up, and be in love.
 
-And what about men? Surely what *men* want is... super different, right? That's the next video.
+And what about men? Surely what *men* want is... super different, right?
+
+Video only: That's the next video.

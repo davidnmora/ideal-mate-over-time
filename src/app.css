@@ -7,3 +7,4 @@ body {
   user-select: none;
   -webkit-user-select: none;
 }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }

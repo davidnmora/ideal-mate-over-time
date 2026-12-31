@@ -16,10 +16,10 @@ describe('data', () => {
 });
 
 describe('script', () => {
-  it('carries settings over, but not the takeaway or seconds', () => {
-    const [a, b] = parse('# V\n## A\n- play to: 1967\n- focus: chastity\n- takeaway: Hi\n- seconds: 6\n\nSay **this**.\n## B\n\nMore').steps;
-    expect(a).toMatchObject({ playTo: 1967, focus: ['Chastity'], takeaway: 'Hi', seconds: 6, prose: 'Say **this**.' });
-    expect(b).toMatchObject({ playTo: 1967, focus: ['Chastity'], takeaway: '', seconds: null, prose: 'More' });
+  it('carries settings over, but not the takeaway, seconds or skip', () => {
+    const [a, b] = parse('# V\n## A\n- play to: 1967\n- focus: chastity\n- takeaway: Hi\n- seconds: 6\n- full show: skip\n\nSay **this**.\n## B\n\nMore').steps;
+    expect(a).toMatchObject({ playTo: 1967, focus: ['Chastity'], takeaway: 'Hi', seconds: 6, skip: true, prose: 'Say **this**.' });
+    expect(b).toMatchObject({ playTo: 1967, focus: ['Chastity'], takeaway: '', seconds: null, skip: false, prose: 'More' });
   });
   it('starts a guess where the real line is, whatever order the settings are in', () => {
     const [s] = parse('## A\n- guess: Family-Oriented, 2008 #17\n- play to: 1977').steps;

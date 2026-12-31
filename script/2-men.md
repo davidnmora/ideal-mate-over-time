@@ -12,6 +12,7 @@ In 1967, college men ranked a partner's **Cooking & Cleaning** above her **Ambit
 That is not going to last.
 
 ## What about men?
+- full show: skip
 - who: men
 - play to: 1939
 - focus: all
@@ -107,7 +108,11 @@ Nope. For men, it *stays* down.
 - guess: none
 - takeaway: For men, family never came back
 
-By 2008 it's only at number 9. Remember that one, it matters in the next video.
+By 2008 it's only at number 9.
+
+Video only: Remember that one, it matters in the next video.
+
+Full show only: Remember that one, it matters in a minute.
 
 ## Cooking and money
 - play to: 1939
@@ -171,4 +176,8 @@ shoot up and down, but stay relatively flat before and after.
 So what do men want? In 1967, it was a housekeeper over a looker. By 2008: love first, then better looks and a better
 salary, and dinner is negotiable.
 
-So are men and women drifting apart, or wanting the same things? Next video, let's put them on the same chart.
+So are men and women drifting apart, or wanting the same things?
+
+Video only: Next video, let's put them on the same chart.
+
+Full show only: Let's put them on the same chart.

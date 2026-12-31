@@ -12,6 +12,7 @@ In 1967, women and men agreed exactly on how much it matters that a partner is *
 They haven't agreed on it since.
 
 ## Both together
+- full show: skip
 - play to: 1939
 - focus: all
 - compare: none

@@ -2,12 +2,14 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { TRAITS } from './data.ts';
 import { parseScript } from './script.ts';
+import { buildShows } from './shows.ts';
 import { Show, spread, type View } from './show.svelte.ts';
 
 beforeEach(() => void vi.stubGlobal('cancelAnimationFrame', () => {}));
 afterEach(() => vi.unstubAllGlobals());
 
-const read = (name: string) => parseScript(readFileSync(`script/${name}.md`, 'utf8'), `script/${name}.md`).steps;
+const shows = buildShows(['1-women', '2-men', '3-both'].map((n) => parseScript(readFileSync(`script/${n}.md`, 'utf8'), `script/${n}.md`)));
+const read = (key: string) => shows.find((s) => s.key === key)!.steps;
 
 /** Plays one move frame by frame, calling `each` on every view along the way. */
 function play(show: Show, by: 1 | -1, each: (view: View) => void) {
@@ -24,7 +26,7 @@ function play(show: Show, by: 1 | -1, each: (view: View) => void) {
   }
 }
 
-it.each(['1-women', '2-men', '3-both'])('never shows a line past where its step starts, when %s goes back in time', (name) => {
+it.each(['1', '2', '3', 'full'])('never shows a line past where its step starts, when show %s goes back in time', (name) => {
   const steps = read(name);
   let rewinds = 0;
   for (let i = 1; i < steps.length; i++) {
@@ -46,7 +48,7 @@ it.each(['1-women', '2-men', '3-both'])('never shows a line past where its step 
 });
 
 it('changes gender only behind a full flash, both ways', () => {
-  const steps = read('3-both');
+  const steps = read('3');
   const at = steps.findIndex((s, i) => i > 0 && s.who !== steps[i - 1].who);
   for (const [start, by] of [[at - 1, 1], [at, -1]] as const) {
     const show = new Show(steps, start);

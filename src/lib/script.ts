@@ -24,6 +24,8 @@ export interface Step {
   takeaway: string;
   /** Null means: work it out from how far the chart moves. */
   seconds: number | null;
+  /** Left out when all the videos play as one show. */
+  skip: boolean;
   /** What you say, as Markdown. */
   prose: string;
 }
@@ -41,7 +43,7 @@ export class ScriptError extends Error {
   }
 }
 
-const SETTINGS = ['who', 'play to', 'focus', 'compare', 'spotlight', 'guess', 'pictures', 'title', 'takeaway', 'seconds'];
+const SETTINGS = ['who', 'play to', 'focus', 'compare', 'spotlight', 'guess', 'pictures', 'title', 'takeaway', 'seconds', 'full show'];
 
 function distance(a: string, b: string): number {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -112,7 +114,7 @@ export function parseScript(text: string, file: string): Video {
       step = {
         who: 'women', playTo: FIRST_YEAR, focus: [], compare: [], spotlight: null, pictures: 'off', guess: null, title: '',
         ...before,
-        heading: raw.slice(3).trim(), flash: false, takeaway: '', seconds: null, prose: '',
+        heading: raw.slice(3).trim(), flash: false, takeaway: '', seconds: null, skip: false, prose: '',
       };
       steps.push(step);
       inSettings = true;
@@ -176,6 +178,9 @@ export function parseScript(text: string, file: string): Video {
       case 'seconds':
         if (!(Number(value) > 0)) fail(`"seconds" needs a number above 0, not "${value}".`);
         step.seconds = Number(value);
+        break;
+      case 'full show':
+        step.skip = pick(value, ['skip', 'keep'], '"full show" value', fail) === 'skip';
         break;
     }
   });
