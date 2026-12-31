@@ -30,6 +30,8 @@
     } else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) {
       e.preventDefault();
       if (!e.repeat) move(-1);
+    } else if (videos[Number(e.key) - 1]) {
+      location.hash = `${e.key}/1`;
     } else if (e.key.toLowerCase() === 's') {
       clear = SIDES[(SIDES.indexOf(clear) + 1) % SIDES.length];
       localStorage.setItem('clear', clear);

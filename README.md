@@ -9,6 +9,7 @@ Live at https://davidnmora.github.io/ideal-mate-over-time/
 |---|---|
 | Click, → ↓, space, enter, Page Down | next step (or finish the animation that's running) |
 | ← ↑, backspace, Page Up | back |
+| 1, 2, 3 | start that video |
 | S | keep the right side clear, the left side, or neither |
 | F | full screen |
 
@@ -29,9 +30,11 @@ redeploys the site.
 
 | Setting | |
 |---|---|
-| `who` | `women` or `men` |
+| `who` | `women` or `men`. Writing it flashes the gender full-screen, even if it hasn't changed |
 | `play to` | a year from 1939 to 2008 |
 | `focus` | the traits in play, `all`, or `none` |
+| `compare` | traits from `focus` that also show the other gender's line, paler, with the gap shaded; or `none` |
+| `spotlight` | a span of years to pick out, like `1967-1977`, or `none` |
 | `guess` | a dotted "what you might expect" line from the current point, like `Chastity, 1967 #9, 2008 #4`, or `none` |
 | `pictures` | `big` (opening card), `tips` (on the ends of the lines) or `off` |
 | `title` | the line at the top, or `none` |

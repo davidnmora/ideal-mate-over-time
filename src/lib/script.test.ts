@@ -30,9 +30,22 @@ describe('script', () => {
     expect(() => parse('## A\n\n- focsu: Chastity')).toThrow('script/test.md:3: unknown setting "focsu". Did you mean "focus"?');
     expect(() => parse('## A\n- play to: 2020')).toThrow('from 1939 to 2008');
   });
-  it('reads video 1', () => {
-    const video = parseScript(readFileSync('script/1-women.md', 'utf8'), 'script/1-women.md');
-    expect(video.title).toBe('What women wanted');
+  it('reads compare and spotlight', () => {
+    const [a, b, c] = parse('## A\n- compare: Good Looks\n- focus: Chastity, Good Looks\n- spotlight: 1967-1977\n## B\n- focus: Chastity\n## C\n- spotlight: none').steps;
+    expect(a).toMatchObject({ compare: ['Good Looks'], spotlight: { from: 1967, to: 1977 } });
+    expect(b).toMatchObject({ compare: [], spotlight: { from: 1967, to: 1977 } });
+    expect(c.spotlight).toBe(null);
+    expect(() => parse('## A\n- focus: Chastity\n- compare: Health')).toThrow('script/test.md:3: "Health" is compared but not');
+    expect(() => parse('## A\n- spotlight: 1977-1967')).toThrow('"spotlight" needs two years');
+  });
+  it('flashes only where who is written', () => {
+    expect(parse('## A\n- who: men\n## B\n## C\n- who: men').steps.map((s) => s.flash)).toEqual([true, false, true]);
+  });
+  it.each(['1-women', '2-men', '3-both'])('reads %s', (name) => {
+    const video = parseScript(readFileSync(`script/${name}.md`, 'utf8'), `script/${name}.md`);
+    expect(video.title).toBeTruthy();
     expect(video.steps.every((s) => s.prose)).toBe(true);
+    // In 1939 the lines have no length yet, so without a trait in play the chart looks empty.
+    expect(video.steps.filter((s) => s.playTo === 1939 && !s.focus.length && s.pictures !== 'big').map((s) => s.heading)).toEqual([]);
   });
 });

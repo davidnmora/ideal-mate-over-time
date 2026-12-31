@@ -15,7 +15,7 @@
 Sometimes. Let me explain. Hi. Caressing my body is a chart of what American men and women most want in a lover...
 
 ## Starting with women
-- focus: none
+- who: women
 
 ...tracked over (yes) 69 years, from 1939 all the way to the 2000s.
 

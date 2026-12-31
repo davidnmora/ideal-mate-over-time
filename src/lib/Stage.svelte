@@ -25,6 +25,9 @@
     'Good Looks': { src: goodLooksPicture, side: 1 },
   };
 
+  const WOMEN = { symbol: '♀\uFE0E', name: 'Women', color: '#ff9ecb' };
+  const MEN = { symbol: '♂\uFE0E', name: 'Men', color: '#7cc4ff' };
+
   // The part of the frame the chart may use; the rest is kept clear for the narrator.
   const AREAS = { right: [0, 1440], left: [480, 1920], none: [0, 1920] };
   const area = Tween.of(() => AREAS[clear], { duration: 600, easing: cubicInOut });
@@ -67,6 +70,16 @@
       const tip = { x: x(view.year), y: y(rank) };
       const focus = view.focus[i];
 
+      // The other gender's line splits off from this one, and rejoins it on the way out.
+      const split = view.compare[i];
+      const others = trait.men.map((m, k) => mix(ranks[k], mix(m, trait.women[k], view.men), split));
+      const otherRank = rankAt(others, view.year);
+      const otherDots = dots.map((d, k) => ({ ...d, y: y(others[k]) }));
+      const other = {
+        split, dots: otherDots, tip: { x: tip.x, y: y(otherRank) }, rank: Math.round(otherRank),
+        labelY: y(otherRank + view.otherNudge[i]),
+      };
+
       const picture = PICTURES[trait.name];
       const pic = picture && {
         src: picture.src,
@@ -80,10 +93,12 @@
       // Step over a guess line that runs out from under this label.
       const ahead = guessPath?.trait === trait.name && guessPath.end > view.year + 1;
       return {
-        trait, focus, dots, tip, pic, rank: Math.round(rank),
+        trait, focus, dots, tip, pic, other, rank: Math.round(rank),
         path: [...dots, tip].map((p) => `${p.x},${p.y}`).join(' '),
+        otherPath: [...otherDots, other.tip].map((p) => `${p.x},${p.y}`).join(' '),
+        gap: [...dots, tip, other.tip, ...[...otherDots].reverse()].map((p) => `${p.x},${p.y}`).join(' '),
         labelX: tip.x + mix(22, TIP_PICTURE + 14, pic ? view.picsShown : 0),
-        labelY: tip.y - (ahead ? ROW * 0.72 * view.guessShown : 0),
+        labelY: y(rank + view.nudge[i]) - (ahead ? ROW * 0.72 * view.guessShown : 0),
       };
     }).sort((a, b) => a.focus - b.focus),
   );
@@ -91,7 +106,16 @@
   let headline = $derived(show.step.takeaway || show.step.title);
   let headlineX = $derived(left + 500);
   let headlineSize = $derived(Math.min(58, (area.current[1] - 40 - headlineX) / (headline.length * 0.43)));
-  let who = $derived(view.men > 0.5 ? { symbol: '♂', name: 'Men', color: '#7cc4ff' } : { symbol: '♀', name: 'Women', color: '#ff9ecb' });
+  let [who, otherWho] = $derived(view.men > 0.5 ? [MEN, WOMEN] : [WOMEN, MEN]);
+  let arriving = $derived(show.step.who === 'men' ? MEN : WOMEN);
+  let spot = $derived({
+    from: x(view.spotFrom),
+    to: x(view.spotTo),
+    // Shades the lines up to their tips, but not the labels beyond.
+    end: Math.max(x(view.spotTo), x(view.year) + 14),
+  });
+  // While comparing, the two genders share the corner.
+  let comparing = $derived(Math.max(...view.compare));
 </script>
 
 <svg viewBox="0 0 {W} {H}" role="img" aria-label={headline || show.step.heading}>
@@ -110,8 +134,11 @@
     {/each}
 
     <!-- header -->
-    <text class="who" x={left - 60} y="98" fill={who.color}>
-      <tspan class="symbol">{who.symbol}</tspan> {who.name}
+    <text class="who" x={left - 60} y={mix(98, 66, comparing)} font-size={mix(84, 60, comparing)} fill={who.color}>
+      {who.symbol} {who.name}
+    </text>
+    <text class="who" x={left - 60} y="126" font-size="60" fill={otherWho.color} opacity={comparing * 0.8}>
+      {otherWho.symbol} {otherWho.name}
     </text>
     <text class="year" x={left + 456} y="98">{Math.round(view.year)}</text>
     {#key headline}
@@ -129,6 +156,22 @@
       </g>
     {/if}
 
+    <!-- the other gender -->
+    {#each lines as { other, trait, gap, otherPath, labelX, focus: f } (trait.name)}
+      {#if other.split > 0}
+        <g opacity={view.lines * f}>
+          <polygon points={gap} fill={trait.color} opacity={0.16 * other.split} />
+          <g opacity={0.6 * Math.min(1, other.split * 3)}>
+            <polyline class="line" points={otherPath} stroke-width="8" stroke={trait.color} />
+            {#each other.dots as dot (dot.year)}<circle cx={dot.x} cy={dot.y} r="8" fill={trait.color} />{/each}
+          </g>
+          <text class="label" x={labelX} y={other.labelY} fill={otherWho.color} opacity={other.split}>
+            {otherWho.symbol}<tspan class="label-rank" dx="10">#{other.rank}</tspan>
+          </text>
+        </g>
+      {/if}
+    {/each}
+
     <!-- lines -->
     {#each lines as { focus: f, ...line } (line.trait.name)}
       <g opacity={view.lines}>
@@ -142,11 +185,22 @@
         </g>
         {#if f > 0}
           <text class="label" x={line.labelX} y={line.labelY} fill={line.trait.color} opacity={f}>
-            {line.trait.name}<tspan class="label-rank" dx="12">#{line.rank}</tspan>
+            {#if line.other.split > 0}<tspan fill={who.color} opacity={line.other.split}>{who.symbol}{' '}</tspan>{/if}{line.trait.name}<tspan class="label-rank" dx="12">#{line.rank}</tspan>
           </text>
         {/if}
       </g>
     {/each}
+
+    <!-- spotlight -->
+    {#if view.spotShown > 0}
+      <g opacity={view.spotShown}>
+        <rect class="shade" x={left - 14} y={TOP - 26} width={spot.from - left + 14} height={BOTTOM - TOP + 52} />
+        <rect class="shade" x={spot.to} y={TOP - 26} width={spot.end - spot.to} height={BOTTOM - TOP + 52} />
+        <rect class="spot" x={spot.from} y={TOP - 26} width={spot.to - spot.from} height={BOTTOM - TOP + 52} />
+        <text class="spot-year" x={spot.from} y={TOP - 36}>{Math.round(view.spotFrom)}</text>
+        <text class="spot-year" x={spot.to} y={TOP - 36}>{Math.round(view.spotTo)}</text>
+      </g>
+    {/if}
   </g>
 
   <!-- opening card -->
@@ -165,6 +219,13 @@
   {/each}
 </svg>
 
+{#if view.flash > 0}
+  <div class="flash" style:opacity={view.flash} style:color={arriving.color}>
+    <span class="flash-symbol">{arriving.symbol}</span>
+    <span class="flash-name">{arriving.name}</span>
+  </div>
+{/if}
+
 <style>
   svg { display: block; width: min(100vw, calc(100vh * 16 / 9)); height: auto; }
   text { font-weight: 600; }
@@ -172,8 +233,7 @@
   .decade { fill: #d5d5de; font-size: 56px; text-anchor: middle; }
   .s { font-size: 34px; }
   .rank { fill: #777786; font-size: 32px; text-anchor: end; dominant-baseline: central; }
-  .who { font-size: 84px; font-weight: 700; }
-  .symbol { font-size: 84px; }
+  .who { font-weight: 700; }
   .year { font-size: 84px; font-weight: 700; fill: #fff; text-anchor: end; font-variant-numeric: tabular-nums; }
   .headline { fill: #d5d5de; }
   .takeaway { fill: #fff; font-weight: 700; }
@@ -185,6 +245,16 @@
     paint-order: stroke; stroke: #0b0b10; stroke-width: 10px; stroke-linejoin: round;
   }
   .label-rank { fill: #fff; font-weight: 700; }
+  .shade { fill: #0b0b10; opacity: 0.8; }
+  .spot { fill: none; stroke: #fff; stroke-width: 3; opacity: 0.7; }
+  .spot-year { fill: #fff; font-size: 38px; font-weight: 700; text-anchor: middle; }
+  .flash {
+    position: fixed; inset: 0; background: #0b0b10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: 700; line-height: 1;
+  }
+  .flash-symbol { font-size: 60vh; line-height: 0.95; }
+  .flash-name { font-size: 18vh; }
   .vs { fill: #fff; font-size: 80px; font-style: italic; text-anchor: middle; dominant-baseline: central; }
   .card-name { font-size: 120px; font-weight: 700; text-anchor: middle; }
 </style>

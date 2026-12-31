@@ -11,8 +11,13 @@ export type Pictures = 'off' | 'big' | 'tips';
 export interface Step {
   heading: string;
   who: Gender;
+  /** `who` was written on this step, so arriving here flashes the gender, even if it hasn't changed. */
+  flash: boolean;
   playTo: number;
   focus: string[];
+  /** Traits that also show the other gender's line. Always some of `focus`. */
+  compare: string[];
+  spotlight: { from: number; to: number } | null;
   pictures: Pictures;
   guess: Guess | null;
   title: string;
@@ -36,7 +41,7 @@ export class ScriptError extends Error {
   }
 }
 
-const SETTINGS = ['who', 'play to', 'focus', 'guess', 'pictures', 'title', 'takeaway', 'seconds'];
+const SETTINGS = ['who', 'play to', 'focus', 'compare', 'spotlight', 'guess', 'pictures', 'title', 'takeaway', 'seconds'];
 
 function distance(a: string, b: string): number {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -62,11 +67,18 @@ function pick(value: string, options: readonly string[], kind: string, fail: (m:
 const TRAIT_NAMES = TRAITS.map((t) => t.name);
 const isNone = (v: string) => /^(none|off)?$/i.test(v);
 
+function pickTraits(value: string, fail: (m: string) => never): string[] {
+  if (isNone(value)) return [];
+  if (value.toLowerCase() === 'all') return [...TRAIT_NAMES];
+  return value.split(',').map((t) => pick(t, TRAIT_NAMES, 'trait', fail));
+}
+
 export function parseScript(text: string, file: string): Video {
   const steps: Step[] = [];
   let title = '';
   let step: Step | null = null;
   let guessLine: { value: string; line: number } | null = null;
+  let compareLine: number | null = null;
   let inSettings = false;
   let inComment = false;
 
@@ -76,6 +88,12 @@ export function parseScript(text: string, file: string): Video {
     // Read last, because a guess starts from this step's gender and year.
     if (guessLine) step.guess = parseGuess(guessLine.value, step, (m) => { throw new ScriptError(file, guessLine!.line, m); });
     guessLine = null;
+    const { focus, compare } = step;
+    const stray = compare.find((t) => !focus.includes(t));
+    if (stray && compareLine) throw new ScriptError(file, compareLine, `"${stray}" is compared but not in this step's focus. Add it to "focus" too.`);
+    // A comparison carried over ends when its trait leaves the focus.
+    step.compare = compare.filter((t) => focus.includes(t));
+    compareLine = null;
   };
 
   text.split(/\r?\n/).forEach((raw, i) => {
@@ -92,9 +110,9 @@ export function parseScript(text: string, file: string): Video {
       finishStep();
       const before: Step | undefined = steps.at(-1);
       step = {
-        who: 'women', playTo: FIRST_YEAR, focus: [], pictures: 'off', guess: null, title: '',
+        who: 'women', playTo: FIRST_YEAR, focus: [], compare: [], spotlight: null, pictures: 'off', guess: null, title: '',
         ...before,
-        heading: raw.slice(3).trim(), takeaway: '', seconds: null, prose: '',
+        heading: raw.slice(3).trim(), flash: false, takeaway: '', seconds: null, prose: '',
       };
       steps.push(step);
       inSettings = true;
@@ -117,6 +135,7 @@ export function parseScript(text: string, file: string): Video {
     switch (pick(setting[1], SETTINGS, 'setting', fail)) {
       case 'who':
         step.who = pick(value, ['women', 'men'], 'gender', fail) as Gender;
+        step.flash = true;
         break;
       case 'play to': {
         const year = Number(value);
@@ -125,10 +144,22 @@ export function parseScript(text: string, file: string): Video {
         break;
       }
       case 'focus':
-        if (isNone(value)) step.focus = [];
-        else if (value.toLowerCase() === 'all') step.focus = [...TRAIT_NAMES];
-        else step.focus = value.split(',').map((t) => pick(t, TRAIT_NAMES, 'trait', fail));
+        step.focus = pickTraits(value, fail);
         break;
+      case 'compare':
+        step.compare = pickTraits(value, fail);
+        compareLine = line;
+        break;
+      case 'spotlight': {
+        if (isNone(value)) {
+          step.spotlight = null;
+          break;
+        }
+        const [from, to] = (value.match(/^(\d{4})\s*(?:-|–|to)\s*(\d{4})$/) ?? []).slice(1).map(Number);
+        if (!(from >= FIRST_YEAR && to > from && to <= LAST_YEAR)) fail(`"spotlight" needs two years from ${FIRST_YEAR} to ${LAST_YEAR}, like "1967-1977", not "${value}".`);
+        step.spotlight = { from, to };
+        break;
+      }
       case 'guess':
         if (isNone(value)) step.guess = null;
         else guessLine = { value, line };

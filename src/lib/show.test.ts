@@ -1,34 +1,70 @@
 import { readFileSync } from 'node:fs';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { TRAITS } from './data.ts';
 import { parseScript } from './script.ts';
-import { Show } from './show.svelte.ts';
+import { Show, spread, type View } from './show.svelte.ts';
 
+beforeEach(() => void vi.stubGlobal('cancelAnimationFrame', () => {}));
 afterEach(() => vi.unstubAllGlobals());
 
-it('never shows a line past where its step starts, when the chart goes back in time', () => {
+const read = (name: string) => parseScript(readFileSync(`script/${name}.md`, 'utf8'), `script/${name}.md`).steps;
+
+/** Plays one move frame by frame, calling `each` on every view along the way. */
+function play(show: Show, by: 1 | -1, each: (view: View) => void) {
   let now = 0;
   let frame: ((t: number) => void) | null = null;
   vi.stubGlobal('performance', { now: () => now });
   vi.stubGlobal('requestAnimationFrame', (f: (t: number) => void) => ((frame = f), 1));
   vi.stubGlobal('cancelAnimationFrame', () => (frame = null));
+  show.move(by);
+  while (show.moving) {
+    now += 16;
+    frame!(now);
+    each(show.view);
+  }
+}
 
-  const { steps } = parseScript(readFileSync('script/1-women.md', 'utf8'), 'script/1-women.md');
+it.each(['1-women', '2-men', '3-both'])('never shows a line past where its step starts, when %s goes back in time', (name) => {
+  const steps = read(name);
   let rewinds = 0;
   for (let i = 1; i < steps.length; i++) {
     const [before, after] = [steps[i - 1], steps[i]];
     if (after.playTo >= before.playTo) continue;
     const fresh = TRAITS.flatMap((t, k) => (after.focus.includes(t.name) && !before.focus.includes(t.name) ? [k] : []));
+    const compared = TRAITS.flatMap((t, k) => (after.compare.includes(t.name) && !before.compare.includes(t.name) ? [k] : []));
     rewinds++;
     const show = new Show(steps, i - 1);
-    show.move(1);
-    while (show.moving) {
-      now += 16;
-      frame!(now);
-      expect([before.playTo, after.playTo]).toContain(show.view.year);
-      if (show.view.year > after.playTo) for (const k of fresh) expect(show.view.focus[k]).toBe(0);
-    }
+    play(show, 1, (view) => {
+      expect([before.playTo, after.playTo]).toContain(view.year);
+      if (view.year <= after.playTo) return;
+      for (const k of fresh) expect(view.focus[k]).toBe(0);
+      for (const k of compared) expect(view.compare[k]).toBe(0);
+    });
     for (const k of fresh) expect(show.view.focus[k]).toBe(1);
   }
   expect(rewinds).toBeGreaterThan(0);
+});
+
+it('changes gender only behind a full flash, both ways', () => {
+  const steps = read('3-both');
+  const at = steps.findIndex((s, i) => i > 0 && s.who !== steps[i - 1].who);
+  for (const [start, by] of [[at - 1, 1], [at, -1]] as const) {
+    const show = new Show(steps, start);
+    let men = show.view.men;
+    let changes = 0;
+    play(show, by, (view) => {
+      if (view.men === men) return;
+      expect(view.flash).toBe(1);
+      men = view.men;
+      changes++;
+    });
+    expect(changes).toBe(1);
+  }
+});
+
+it('spreads labels a row apart, inside the chart, keeping their order', () => {
+  expect(spread([5, 5])).toEqual([4.5, 5.5]);
+  expect(spread([1, 1, 4])).toEqual([1, 2, 4]);
+  expect(spread([18, 18, 17])).toEqual([17, 18, 16]);
+  expect(spread([3, 9, 4])).toEqual([3, 9, 4]);
 });
