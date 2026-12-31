@@ -36,7 +36,7 @@ redeploys the site.
 
 | Setting | |
 |---|---|
-| `who` | `women` or `men`. Writing it flashes the gender full-screen, even if it hasn't changed |
+| `who` | `women` or `men`: whose ranks the lines show |
 | `play to` | a year from 1939 to 2008 |
 | `focus` | the traits in play, `all`, or `none` |
 | `compare` | traits from `focus` that also show the other gender's line, paler, with the gap shaded; or `none` |

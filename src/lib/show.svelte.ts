@@ -17,8 +17,6 @@ export interface View {
   spotShown: number;
   spotFrom: number;
   spotTo: number;
-  /** How far the full-screen gender flash covers the chart. */
-  flash: number;
   picsShown: number;
   picsBig: number;
   /** How much of the guess line is drawn, and how visible it is. */
@@ -64,7 +62,6 @@ function viewOf(step: Step): View {
     // With no spotlight the span is the whole chart, so one closes in from the edges.
     spotFrom: step.spotlight?.from ?? FIRST_YEAR,
     spotTo: step.spotlight?.to ?? LAST_YEAR,
-    flash: 0,
     year: step.playTo,
     men: step.who === 'men' ? 1 : 0,
     lines: 1,
@@ -85,27 +82,13 @@ const FADE = 0.7;
 const FLIGHT = 1.4;
 const BACK_LIMIT = 1.6;
 const CUT = 1.2;
-// The flash covers the chart, everything swaps behind it, and it clears.
-const FLASH_IN = 0.25;
-const FLASH_SWAP = 0.4;
-const FLASH_HOLD = 0.85;
-const FLASH = 1.25;
-
-/** Going back, only a real change of gender flashes. */
-const flashes = (from: Step, to: Step, back: boolean) => from.who !== to.who || (to.flash && !back);
-
 /**
- * True when the lines should fade out and come back at the earlier year, instead of visibly rewinding: new traits would
- * give away how their lines end. Stepping back over a move just seen still rewinds.
+ * True when the lines should fade out and come back at the earlier year, instead of visibly rewinding: new traits, or
+ * another gender's, would give away how their lines end. Stepping back over a move just seen still rewinds.
  */
 function cutsBack(from: Step, to: Step, back: boolean): boolean {
   const isNew = (key: 'focus' | 'compare') => to[key].some((t) => !from[key].includes(t));
-  return to.playTo < from.playTo && (!back || isNew('focus') || isNew('compare'));
-}
-
-function secondsFor(from: Step, to: Step, back: boolean): number {
-  if (flashes(from, to, back)) return FLASH + (to.playTo > from.playTo ? glideSeconds(from, to, back) : 0);
-  return glideSeconds(from, to, back);
+  return to.playTo < from.playTo && (!back || from.who !== to.who || isNew('focus') || isNew('compare'));
 }
 
 function glideSeconds(from: Step, to: Step, back: boolean): number {
@@ -116,7 +99,7 @@ function glideSeconds(from: Step, to: Step, back: boolean): number {
     s = Math.max(
       FADE,
       years && 1 + years / 11,
-      from.pictures !== to.pictures ? FLIGHT : 0,
+      from.pictures !== to.pictures || from.who !== to.who ? FLIGHT : 0,
       JSON.stringify(from.compare) !== JSON.stringify(to.compare) || JSON.stringify(from.spotlight) !== JSON.stringify(to.spotlight) ? FLIGHT : 0,
       to.guess && !sameGuess(from.guess, to.guess) ? 2 : 0,
     );
@@ -165,9 +148,7 @@ export class Show {
     const after = this.step;
     const from = this.view;
     const to = viewOf(after);
-    const total = secondsFor(before, after, back);
-
-    if (flashes(before, after, back)) return this.#flash(from, to, total);
+    const total = glideSeconds(before, after, back);
 
     const newGuess = after.guess !== null && !sameGuess(before.guess, after.guess);
     if (newGuess) this.guess = after.guess;
@@ -190,7 +171,8 @@ export class Show {
       this.view = {
         year: cut ? (swapped ? to.year : from.year) : mix(from.year, to.year, play),
         lines: cut ? Math.abs(1 - 2 * play) : mix(from.lines, 1, fade),
-        men: to.men,
+        // The lines glide from one gender's ranks to the other's.
+        men: cut ? (swapped ? to.men : from.men) : mix(from.men, to.men, fly),
         focus: cut ? (swapped ? to.focus : from.focus) : mixAll(from.focus, to.focus, fade),
         ...(cut ? still(swapped ? to : from) : {
           compare: mixAll(from.compare, to.compare, fly),
@@ -200,32 +182,11 @@ export class Show {
           spotFrom: mix(from.spotFrom, to.spotFrom, fly),
           spotTo: mix(from.spotTo, to.spotTo, fly),
         }),
-        flash: 0,
         picsShown: mix(from.picsShown, to.picsShown, fade),
         picsBig: mix(from.picsBig, to.picsBig, fly),
         guessDrawn: mix(guessFrom, guessTo, play),
         guessShown: mix(newGuess ? 1 : from.guessShown, to.guessShown, fade),
       };
-      this.#frame = requestAnimationFrame(tick);
-    };
-    this.#frame = requestAnimationFrame(tick);
-  }
-
-  #flash(from: View, to: View, total: number) {
-    this.moving = true;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const s = (now - start) / 1000;
-      if (s >= total) return this.#settle();
-      const flash = s < FLASH_HOLD ? ease(clamp(s / FLASH_IN)) : 1 - ease(clamp((s - FLASH_HOLD) / (FLASH - FLASH_HOLD)));
-      if (s < FLASH_SWAP) {
-        this.view = { ...from, flash };
-      } else {
-        this.guess = this.step.guess;
-        // Playing forward waits until the flash has cleared; going back in time happens behind it.
-        const play = to.year > from.year ? ease(clamp((s - FLASH) / (total - FLASH))) : 1;
-        this.view = { ...to, flash, year: mix(from.year, to.year, play) };
-      }
       this.#frame = requestAnimationFrame(tick);
     };
     this.#frame = requestAnimationFrame(tick);

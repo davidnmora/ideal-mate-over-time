@@ -11,8 +11,6 @@ export type Pictures = 'off' | 'big' | 'tips';
 export interface Step {
   heading: string;
   who: Gender;
-  /** `who` was written on this step, so arriving here flashes the gender, even if it hasn't changed. */
-  flash: boolean;
   playTo: number;
   focus: string[];
   /** Traits that also show the other gender's line. Always some of `focus`. */
@@ -114,7 +112,7 @@ export function parseScript(text: string, file: string): Video {
       step = {
         who: 'women', playTo: FIRST_YEAR, focus: [], compare: [], spotlight: null, pictures: 'off', guess: null, title: '',
         ...before,
-        heading: raw.slice(3).trim(), flash: false, takeaway: '', seconds: null, skip: false, prose: '',
+        heading: raw.slice(3).trim(), takeaway: '', seconds: null, skip: false, prose: '',
       };
       steps.push(step);
       inSettings = true;
@@ -137,7 +135,6 @@ export function parseScript(text: string, file: string): Video {
     switch (pick(setting[1], SETTINGS, 'setting', fail)) {
       case 'who':
         step.who = pick(value, ['women', 'men'], 'gender', fail) as Gender;
-        step.flash = true;
         break;
       case 'play to': {
         const year = Number(value);

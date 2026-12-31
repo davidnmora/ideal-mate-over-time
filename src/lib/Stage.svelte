@@ -107,7 +107,6 @@
   let headlineX = $derived(left + 500);
   let headlineSize = $derived(Math.min(58, (area.current[1] - 40 - headlineX) / (headline.length * 0.43)));
   let [who, otherWho] = $derived(view.men > 0.5 ? [MEN, WOMEN] : [WOMEN, MEN]);
-  let arriving = $derived(show.step.who === 'men' ? MEN : WOMEN);
   let spot = $derived({
     from: x(view.spotFrom),
     to: x(view.spotTo),
@@ -134,12 +133,16 @@
     {/each}
 
     <!-- header -->
-    <text class="who" x={left - 60} y={mix(98, 66, comparing)} font-size={mix(84, 60, comparing)} fill={who.color}>
-      {who.symbol} {who.name}
-    </text>
-    <text class="who" x={left - 60} y="126" font-size="60" fill={otherWho.color} opacity={comparing * 0.8}>
-      {otherWho.symbol} {otherWho.name}
-    </text>
+    {#key who}
+      <g in:fade={{ duration: 350, delay: 200 }} out:fade={{ duration: 200 }}>
+        <text class="who" x={left - 60} y={mix(98, 66, comparing)} font-size={mix(84, 60, comparing)} fill={who.color}>
+          {who.symbol} {who.name}
+        </text>
+        <text class="who" x={left - 60} y="126" font-size="60" fill={otherWho.color} opacity={comparing * 0.8}>
+          {otherWho.symbol} {otherWho.name}
+        </text>
+      </g>
+    {/key}
     <text class="year" x={left + 456} y="98">{Math.round(view.year)}</text>
     {#key headline}
       <text
@@ -219,13 +222,6 @@
   {/each}
 </svg>
 
-{#if view.flash > 0}
-  <div class="flash" style:opacity={view.flash} style:color={arriving.color}>
-    <span class="flash-symbol">{arriving.symbol}</span>
-    <span class="flash-name">{arriving.name}</span>
-  </div>
-{/if}
-
 <style>
   svg { display: block; width: min(100vw, calc(100vh * 16 / 9)); height: auto; }
   text { font-weight: 600; }
@@ -248,13 +244,6 @@
   .shade { fill: #0b0b10; opacity: 0.8; }
   .spot { fill: none; stroke: #fff; stroke-width: 3; opacity: 0.7; }
   .spot-year { fill: #fff; font-size: 38px; font-weight: 700; text-anchor: middle; }
-  .flash {
-    position: fixed; inset: 0; background: #0b0b10; pointer-events: none;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    font-weight: 700; line-height: 1;
-  }
-  .flash-symbol { font-size: 60vh; line-height: 0.95; }
-  .flash-name { font-size: 18vh; }
   .vs { fill: #fff; font-size: 80px; font-style: italic; text-anchor: middle; dominant-baseline: central; }
   .card-name { font-size: 120px; font-weight: 700; text-anchor: middle; }
 </style>

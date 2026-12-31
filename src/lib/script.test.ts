@@ -38,9 +38,6 @@ describe('script', () => {
     expect(() => parse('## A\n- focus: Chastity\n- compare: Health')).toThrow('script/test.md:3: "Health" is compared but not');
     expect(() => parse('## A\n- spotlight: 1977-1967')).toThrow('"spotlight" needs two years');
   });
-  it('flashes only where who is written', () => {
-    expect(parse('## A\n- who: men\n## B\n## C\n- who: men').steps.map((s) => s.flash)).toEqual([true, false, true]);
-  });
   it.each(['1-women', '2-men', '3-both'])('reads %s', (name) => {
     const video = parseScript(readFileSync(`script/${name}.md`, 'utf8'), `script/${name}.md`);
     expect(video.title).toBeTruthy();

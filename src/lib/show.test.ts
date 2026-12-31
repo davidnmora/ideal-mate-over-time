@@ -47,20 +47,19 @@ it.each(['1', '2', '3', 'full'])('never shows a line past where its step starts,
   expect(rewinds).toBeGreaterThan(0);
 });
 
-it('changes gender only behind a full flash, both ways', () => {
-  const steps = read('3');
-  const at = steps.findIndex((s, i) => i > 0 && s.who !== steps[i - 1].who);
-  for (const [start, by] of [[at - 1, 1], [at, -1]] as const) {
-    const show = new Show(steps, start);
-    let men = show.view.men;
-    let changes = 0;
-    play(show, by, (view) => {
-      if (view.men === men) return;
-      expect(view.flash).toBe(1);
-      men = view.men;
-      changes++;
-    });
-    expect(changes).toBe(1);
+it.each(['1', '2', '3', 'full'])('changes gender by gliding the lines, or while they are faded out, both ways, in show %s', (key) => {
+  const steps = read(key);
+  for (let i = 1; i < steps.length; i++) {
+    if (steps[i].who === steps[i - 1].who) continue;
+    for (const [start, by] of [[i - 1, 1], [i, -1]] as const) {
+      const show = new Show(steps, start);
+      let { men } = show.view;
+      play(show, by, (view) => {
+        if (Math.abs(view.men - men) > 0.05) expect(view.lines).toBeLessThan(0.05);
+        men = view.men;
+      });
+      expect(men).toBe(steps[start + by].who === 'men' ? 1 : 0);
+    }
   }
 });
 
